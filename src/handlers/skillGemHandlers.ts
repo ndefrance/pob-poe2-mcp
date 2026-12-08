@@ -228,10 +228,12 @@ export async function handleCompareGemSetups(
 
   // PoE2 "more" multiplier supports — multiplicative damage scaling
   const MORE_MULTIPLIERS = new Set([
-    'Heft', 'Brutality', 'Concentrated Area', 'Heft',
+    // Both the 0.5 and the 1.0 name are listed where 1.0 renamed a support, so a
+    // setup read from either engine data set is recognised (data/poe2Patch.ts).
+    'Heft', 'Brutality', 'Pure Brutality', 'Concentrated Area',
     'Magnified Area', 'Premeditation', 'Close Combat', 'Longshot',
-    'Ambush', 'Persistent Ground', 'Premeditation',
-    'Fire Penetration', 'Ice-Tipped Arrows', 'Lightning Penetration',
+    'Ambush', 'Persistent Ground',
+    'Fire Penetration', 'Ice-Tipped Arrows', 'Lightning Penetration', 'Elemental Penetration',
     'Withering Touch', 'Primal Strikes', 'Minion Damage',
     'Hourglass', 'Bonebreaker', 'Spell Cascade',
   ]);

@@ -531,13 +531,13 @@ export class ValidationService {
           title: 'No "More" Multiplier Supports Detected',
           description:
             'Main skill appears to use only "increased" damage supports. ' +
-            'PoE2 0.5 "more" multiplier supports (Heft, Brutality, Concentrated Area, ' +
+            'PoE2 "more" multiplier supports (Heft, Concentrated Area, ' +
             'Magnified Area, Premeditation, Hourglass, Primal Strikes, etc.) ' +
             'are multiplicative and are the primary way to scale DPS.',
           suggestions: [
             'Replace an "increased" support with a "more" multiplier',
             'Spell builds: Concentrated Area, Magnified Area, Hourglass, Spell Cascade',
-            'Attack builds: Heft, Brutality, Primal Strikes, Close Combat, Ambush',
+            'Attack builds: Heft, Primal Strikes, Close Combat, Find Weakness (1.0 name of Ambush)',
             'DoT builds: Persistent Ground, Magnified Area, Withering Touch',
             'Projectile builds: Fork, Chain, Pierce, Longshot, Ice-Tipped Arrows',
           ],
@@ -557,7 +557,7 @@ export class ValidationService {
             description:
               'Endgame bosses have 40% elemental resistance. A penetration support can add ~25–35% effective DPS vs these targets.',
             suggestions: [
-              'Add Fire/Cold/Lightning Penetration Support to main skill',
+              'Add Elemental Penetration Support to main skill (1.0 replacement for Fire/Cold/Lightning Penetration)',
               'Combustion Support reduces enemy fire resistance on ignite',
               'Exceptional versions provide even more penetration',
             ],

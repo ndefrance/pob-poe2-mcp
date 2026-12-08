@@ -172,10 +172,18 @@ export async function handleGetBuildIssues(context: BuildGoalsHandlerContext) {
               n.includes('added fire') || n.includes('added cold') || n.includes('added lightning')
             );
             if (eleOrChaos.length > 0) {
-              issues.push({
+              // 1.0: Brutality I/II deal 50% less Elemental Damage instead of none. The top
+              // tier (Brutality III, renamed Pure Brutality) is not described as changed there.
+              const topTier = supportNames.some((n: string) => n.includes('pure brutality') || /brutality iii\b/.test(n));
+              const where = `Skill group "${group.label || `#${group.index}`}"`;
+              issues.push(topTier ? {
                 severity: 'error',
                 category: 'gems',
-                message: `Skill group "${group.label || `#${group.index}`}": Brutality prevents all elemental/chaos damage, but has ${eleOrChaos.join(', ')} — these supports do nothing.`,
+                message: `${where}: Brutality prevents all elemental/chaos damage, but has ${eleOrChaos.join(', ')} — these supports do nothing.`,
+              } : {
+                severity: 'warning',
+                category: 'gems',
+                message: `${where}: Brutality with ${eleOrChaos.join(', ')}. As of PoE2 1.0, Brutality I/II deal 50% less Elemental Damage (before 1.0 they dealt no Elemental or Chaos damage) — check the engine's numbers for this group.`,
               });
             }
           }

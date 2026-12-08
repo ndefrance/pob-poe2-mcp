@@ -64,6 +64,7 @@ export function inferBuildArchetype(
 
   const ascend = ascendClassName?.toLowerCase() || '';
   const cls = className.toLowerCase();
+  const isPoE2 = (process.env.POE2_MODE ?? 'true').toLowerCase() !== 'false';
 
   // PoE2 ascendancy → archetype mapping
   // Witch: Infernalist (fire/minion), Blood Mage (spell/sacrifice), Lich (dot/curse), Abyssal Lich (chaos/dot)
@@ -93,6 +94,13 @@ export function inferBuildArchetype(
   // Huntress: Amazon (spear/javelin), Ritualist (spear/dot)
   if (ascend.includes('amazon'))         return 'spear-attack';
   if (ascend.includes('ritualist'))      return 'spear-dot-attack';
+  // 1.0 classes. The patch notes name the ascendancies and the class weapons but not
+  // what each ascendancy does, so both ascendancies of a class share its archetype.
+  // PoE1 also has a Shadow "Assassin"; it keeps its own mapping when POE2_MODE=false.
+  if (isPoE2) {
+    if (ascend.includes('knight') || ascend.includes('master at arms')) return 'sword-attack';
+    if (ascend.includes('assassin') || ascend.includes('infiltrator'))  return 'dagger-trap-attack';
+  }
   // PoE1 ascendancy fallthroughs (when POE2_MODE=false)
   if (ascend.includes('necro'))          return 'minion';
   if (ascend.includes('occultist') && hasES) return 'chaos-dot-es';
@@ -109,6 +117,8 @@ export function inferBuildArchetype(
   if (cls === 'mercenary') return 'attack';
   if (cls === 'monk') return 'monk-attack';
   if (cls === 'druid') return 'spell-totem-druid';
+  if (isPoE2 && cls === 'duelist') return 'sword-attack';
+  if (isPoE2 && cls === 'shadow') return 'dagger-trap-attack';
 
   if (hasES && !hasLife) return 'ci-es';
   if (isLowLife) return 'lowlife-es';
@@ -152,10 +162,10 @@ function analyzeItemSlot(
     if (buildArchetype.includes('attack') && (itemName.includes('white') || rarity === 'normal')) {
       analysis.issues.push('Using a normal/white weapon significantly reduces damage');
       analysis.priority = 'high';
-      analysis.suggestions.push('Upgrade to a rare weapon — for PoE2: Crossbow (mercenary), Bow/Spear (ranger/huntress), Quarterstaff (monk), Two-Handed Mace/Axe (warrior). Look for tier-prefixed bases (Advanced/Expert).');
+      analysis.suggestions.push('Upgrade to a rare weapon — for PoE2: Crossbow (mercenary), Bow/Spear (ranger/huntress), Quarterstaff (monk), Two-Handed Mace/Axe (warrior), Sword (duelist), Dagger (shadow). Look for tier-prefixed bases (Advanced/Expert).');
     }
     if (buildArchetype.includes('crit') && !itemName.includes('staff') && !itemName.includes('wand') && !itemName.includes('crossbow')) {
-      analysis.suggestions.push('For PoE2 crit scaling, look for high base crit chance items and weapons with +# to Critical Hit Chance affixes; Wands, Crossbows, and Staves are common crit bases.');
+      analysis.suggestions.push('For PoE2 crit scaling, look for high base crit chance weapons. In 1.0 the Critical Hit Chance modifier on Martial Weapons is increased local Critical Hit Chance (it was a flat +% before), Critical Hit Chance no longer rolls on Jewels, and most increased Critical Hit Chance was removed from the passive tree.');
     }
   }
 
@@ -219,7 +229,7 @@ function analyzeItemSlot(
   // Belt
   if (slot === 'Belt') {
     if ((stats.life || 0) < 1500 && !buildArchetype.includes('es')) {
-      analysis.suggestions.push('Belt is a major life slot in PoE2 — look for Utility Belt or Heavy Belt with +# maximum life prefix and +charm slots');
+      analysis.suggestions.push('Belt is a major life slot in PoE2 — look for Utility Belt or Heavy Belt with +# maximum life prefix and +charm slots (1.0 raises the charm slot maximum from 3 to 6)');
     }
     if (buildArchetype.includes('flask') || buildArchetype.includes('poison')) {
       analysis.suggestions.push('Look for +charm slots, charm effect duration, and charm charges affixes on belt');
@@ -328,6 +338,8 @@ export function analyzeEquippedItems(
     'Belt',
     'Flask 1',
     'Flask 2',
+    // Charm slots depend on the belt. 1.0 raises the maximum from 3 to 6; slots 4-6
+    // are not listed as expected because an empty one is not a missing item.
     'Charm 1',
     'Charm 2',
     'Charm 3',

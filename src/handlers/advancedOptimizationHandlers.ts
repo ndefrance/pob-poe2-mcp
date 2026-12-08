@@ -82,9 +82,11 @@ export async function handleAnalyzeItems(
         };
 
         // Get class info from tree
+        // The engine reports the class by name; class ids differ between PoE1 and PoE2
+        // and between tree versions, so they are not mapped here.
         const tree = await luaClient.getTree();
-        const classNames = ['Scion', 'Marauder', 'Ranger', 'Witch', 'Duelist', 'Templar', 'Shadow'];
-        className = classNames[tree.classId] || 'Unknown';
+        className = tree.className || 'Unknown';
+        ascendClassName = tree.ascendClassName || undefined;
       } catch (error) {
         if (!buildName) {
           throw new Error(
@@ -196,10 +198,9 @@ export async function handleOptimizeSkillLinks(
         // Get build type from tree/stats
         const tree = await luaClient.getTree();
         const stats = await luaClient.getStats(['TotalDPS', 'Life', 'EnergyShield']);
-        const classNames = ['Scion', 'Marauder', 'Ranger', 'Witch', 'Duelist', 'Templar', 'Shadow'];
-        const className = classNames[tree.classId];
+        const className = tree.className || 'Unknown';
 
-        buildArchetype = inferBuildArchetype(className, undefined, {
+        buildArchetype = inferBuildArchetype(className, tree.ascendClassName || undefined, {
           life: stats.Life,
           energyShield: stats.EnergyShield,
           dps: stats.TotalDPS,
@@ -354,12 +355,12 @@ export async function handleCreateBudgetBuild(
       `Main Skill (${budget_level === 'high' ? '6' : budget_level === 'medium' ? '5' : '4'}-link):`,
       `  1. ${main_skill}`,
       '  2. [Damage Support - e.g., Added Fire, Elemental Damage with Attacks]',
-      '  3. [Multiplier Support — PoE2 0.5: Heft, Brutality, Concentrated Area, Magnified Area, Premeditation, Hourglass, Primal Strikes]',
+      '  3. [Multiplier Support — PoE2: Heft, Concentrated Area, Magnified Area, Premeditation, Hourglass, Primal Strikes]',
       '  4. [Utility Support — e.g. Persistent Ground, Chain, Fork, Pierce]'
     );
 
     if (budget_level !== 'low') {
-      outputLines.push('  5. [Penetration or More Damage — PoE2 0.5: Fire/Cold/Lightning Penetration, Concentrated Area, Magnified Area]');
+      outputLines.push('  5. [Penetration or More Damage — PoE2 1.0: Elemental Penetration, Concentrated Area, Magnified Area]');
     }
     if (budget_level === 'high') {
       outputLines.push('  6. [Advanced Support — push level 20 + 20% quality on main DPS gem and supports]');

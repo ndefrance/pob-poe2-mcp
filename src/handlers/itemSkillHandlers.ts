@@ -1,9 +1,46 @@
 import type { PoBLuaApiClient } from "../pobLuaBridge.js";
 import { wrapHandler } from "../utils/errorHandling.js";
+import { alternateGemNames, GEMS_REMOVED_1_0, POE2_PATCH } from "../data/poe2Patch.js";
 
 export interface ItemSkillHandlerContext {
   getLuaClient: () => PoBLuaApiClient | null;
   ensureLuaClient: () => Promise<void>;
+}
+
+type AddGemParams = Parameters<PoBLuaApiClient['addGem']>[0];
+
+/**
+ * Add a gem, retrying under the name the same gem has one patch away when the engine
+ * rejects the requested one. The engine's gem data may be older or newer than the name
+ * the caller used (1.0 renamed about thirty gems), so "Find Weakness" still resolves on
+ * 0.5 data as "Ambush" and "Ambush" resolves on 1.0 data as "Find Weakness".
+ * The returned `requestedAs` is set when a different name was used.
+ */
+export async function addGemWithPatchAliases(
+  luaClient: Pick<PoBLuaApiClient, 'addGem'>,
+  params: AddGemParams
+): Promise<any> {
+  try {
+    return await luaClient.addGem(params);
+  } catch (firstError) {
+    for (const alternate of alternateGemNames(params.gemName)) {
+      try {
+        const result = await luaClient.addGem({ ...params, gemName: alternate });
+        return { ...result, name: result?.name ?? alternate, requestedAs: params.gemName };
+      } catch {
+        // try the next alternate, then report the original failure
+      }
+    }
+    const removed = GEMS_REMOVED_1_0.find((g) => g.toLowerCase() === params.gemName.trim().toLowerCase());
+    if (removed && firstError instanceof Error) {
+      firstError.message += ` ("${removed}" can no longer be obtained as of PoE2 ${POE2_PATCH}.)`;
+    }
+    throw firstError;
+  }
+}
+
+function describeAddedGem(result: any): string {
+  return result?.requestedAs ? `${result.name} (requested as "${result.requestedAs}")` : `${result.name}`;
 }
 
 export async function handleAddItem(
@@ -408,7 +445,7 @@ export async function handleAddGem(
       throw new Error('gem_name cannot be empty');
     }
 
-    const result = await luaClient.addGem({
+    const result = await addGemWithPatchAliases(luaClient, {
       groupIndex,
       gemName,
       level,
@@ -417,7 +454,7 @@ export async function handleAddGem(
       enabled,
     });
 
-    let text = `✅ Added ${result.name} (L${level || 20}, Q${quality || 0}) to group ${groupIndex}.`;
+    let text = `✅ Added ${describeAddedGem(result)} (L${level || 20}, Q${quality || 0}) to group ${groupIndex}.`;
 
     return {
       content: [
@@ -678,7 +715,7 @@ export async function handleSetupSkillWithGems(
         throw new Error('gem name cannot be empty');
       }
 
-      const result = await luaClient.addGem({
+      const result = await addGemWithPatchAliases(luaClient, {
         groupIndex: groupResult.index,
         gemName: gem.name,
         level: gem.level,
@@ -687,7 +724,7 @@ export async function handleSetupSkillWithGems(
         enabled: gem.enabled,
       });
 
-      addedGems.push(`${result.name} (L${gem.level || 20}, Q${gem.quality || 0})`);
+      addedGems.push(`${describeAddedGem(result)} (L${gem.level || 20}, Q${gem.quality || 0})`);
     }
 
     let text = `✅ Created socket group ${groupResult.index}`;

@@ -215,8 +215,7 @@ export async function handleExportBuildSummary(context: ExportContext) {
   try { skills = await luaClient.getSkills(); } catch { /* best effort */ }
   try { tree = await luaClient.getTree(); } catch { /* best effort */ }
 
-  const classNames = ['Scion', 'Marauder', 'Ranger', 'Witch', 'Duelist', 'Templar', 'Shadow'];
-  const className = (tree?.classId != null ? classNames[tree.classId] : null) || info?.class || 'Unknown';
+  const className = tree?.className || info?.className || info?.class || 'Unknown';
   const buildName = info?.name || 'Unnamed Build';
   const level = info?.level || '?';
   const ascendancy = info?.ascendancy || '';
