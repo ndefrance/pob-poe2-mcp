@@ -116,6 +116,9 @@ describe('handleSuggestCrafting — graceful degradation', () => {
     expect(text).toContain('PoE2 crafting methods');
     expect(text).not.toContain('Fossil/resonator');
     expect(fetchSpy.mock.calls[0][0]).toContain('https://poe2db.tw/us/Vaal_Gloves');
+    // The mocked page has no pool: the tool must say so and forbid invented odds.
+    expect(text).toContain('No modifier pool from poe2db for "Vaal Gloves"');
+    expect(text).toContain('do not state odds');
   });
 
   it('quotes Divine in Exalted Orbs in PoE2 mode when poe.ninja answers', async () => {
@@ -136,7 +139,11 @@ describe('handleSuggestCrafting — graceful degradation', () => {
       base: 'Hubris Circlet',
     });
     const text = result.content[0].text;
-    expect(text).toContain('Could not fetch poedb data');
+    expect(text).toContain('No modifier pool from poe2db for "Hubris Circlet"');
+
+    process.env.POE2_MODE = 'false';
+    const poe1 = await handleSuggestCrafting(baseContext, { slot: 'helmet', base: 'Hubris Circlet' });
+    expect(poe1.content[0].text).toContain('Could not fetch poedb data');
   });
 });
 

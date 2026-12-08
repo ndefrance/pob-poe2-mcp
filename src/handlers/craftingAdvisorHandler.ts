@@ -152,7 +152,7 @@ export function buildCraftingResponse(input: CraftingResponseInput): string {
   text += `\n---\nUsing the mod data above, recommend the best crafting method for the target mods on this base. `;
   if (poe2) {
     text += `Provide: (1) recommended method with reasoning, (2) step-by-step instructions with the Omen each step needs, (3) what each step risks and roughly how many attempts it takes, (4) fallback if it bricks. `;
-    text += `Do not state exact odds or modifier weights unless they are in the mod data above: weights are server-side.`;
+    text += `Use only the shares in the pool data above for odds, say they are rough, and do not state any other odds or weights: the game does not publish them.`;
   } else {
     text += `Provide: (1) recommended method with reasoning, (2) step-by-step instructions, (3) estimated cost in chaos, (4) fallback if it bricks.`;
   }
@@ -243,10 +243,15 @@ export async function handleSuggestCrafting(
 
     let modData = '';
     try {
-      const data = await fetchBaseModData(base, poe2 ? 'poe2' : 'poe1');
+      const data = await fetchBaseModData(base, poe2 ? 'poe2' : 'poe1', {
+        ilvl: args.ilvl,
+        desiredMods: desired_mods,
+      });
       modData = data.modText;
     } catch (err: any) {
-      modData = `(Could not fetch poedb data for "${base}": ${err.message})`;
+      modData = poe2
+        ? `(No modifier pool from poe2db for "${base}": ${err.message}. Plan from the methods above and do not state odds.)`
+        : `(Could not fetch poedb data for "${base}": ${err.message})`;
     }
 
     const responseText = buildCraftingResponse({

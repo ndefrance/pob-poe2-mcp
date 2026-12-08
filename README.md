@@ -31,7 +31,7 @@ About 1,600 added and 600 removed lines across 26 files, plus two new files.
 
 ## Tests
 
-`npm test`: 236 of 246 pass. The same 10 tests fail on the original repository at the commit this fork is based on.
+`npm test`: 254 of 264 pass. The same 10 tests fail on the original repository at the commit this fork is based on.
 
 ## PoE2 1.0
 
@@ -43,7 +43,7 @@ Done:
 - **Gem names.** About thirty gems are renamed in 1.0 (Ambush → Find Weakness, Brutality III → Pure Brutality, Galvanic Shards → Shockburst Shards, …) and Fire/Cold/Lightning Penetration become Elemental Penetration. Recommendations use the 1.0 names. `add_gem` and `setup_skill_with_gems` retry a rejected name under the name the same gem has on the other side of 1.0, so they work on 0.5 and 1.0 engine data alike.
 - **Mechanics in advice text.** Six-act campaign with no Cruel difficulty or Interludes, up to 6 charm slots, Brutality I/II now 50% less Elemental Damage, local crit on weapons.
 - **Rules reference.** New tool `poe2_patch_reference`: the 1.0 rule changes by topic (ailments, debuffs, combat, flasks and charms, crafting, item modifiers, weapons, jewels, runes, passive tree, endgame), each entry quoted or condensed from the notes. It needs no engine. The numbers are also typed constants (`MECHANICS_1_0`, `CRAFTING_1_0`) and the text is in `src/data/poe2PatchFacts.ts`.
-- **Crafting.** `suggest_crafting` was a PoE1 tool (chaos spam, fossils, bench crafts, poedb.tw) and was hidden in PoE2 mode. It now has a PoE2 method list, reads modifier pools from poe2db.tw, quotes Divine in Exalted Orbs, and appends what 1.0 changed for crafting and for the slot being crafted (fracturing rules, Fluxes, Alloys, 50% quality cap, local weapon crit, crit on gloves, caster weapon gem levels as prefixes, the league's reforging material). It gives no odds: modifier weights are server-side.
+- **Crafting.** `suggest_crafting` was a PoE1 tool (chaos spam, fossils, bench crafts, poedb.tw) and was hidden in PoE2 mode. It now has a PoE2 method list, quotes Divine in Exalted Orbs, and appends what 1.0 changed for crafting and for the slot being crafted (fracturing rules, Fluxes, Alloys, 50% quality cap, local weapon crit, crit on gloves, caster weapon gem levels as prefixes, the league's reforging material). It reads the real modifier pool from poe2db.tw (`src/services/poe2ModPoolService.ts`): base name → item class page (`Gloves_int`, `Belts`, `Bows`, …) → every prefix and suffix family with its tiers, the best tier that can roll at the given item level, and each family's share of the pool, plus the Desecrated and Essence modifiers for that class. Shares use the weights poe2db lists; the game does not publish weights, so they are rough, and the pool is the live game version (Early Access until 1.0 is out).
 - **Engine patches** rebased onto PoB-PoE2 v0.24.0 (see `patches/` above).
 
 Not possible until the 1.0 passive tree and PoB's 1.0 data export exist (the notes say the tree data comes "shortly before release", and PoB-PoE2 v0.24.0 still ships the 0.5 tree):
