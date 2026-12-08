@@ -24,9 +24,14 @@ export interface CraftingBaseData {
   modText: string;
 }
 
-export async function fetchBaseModData(base: string): Promise<CraftingBaseData> {
+/** poedb.tw is the PoE1 database; PoE2 bases and modifier pools are on poe2db.tw. */
+export function poedbBaseUrl(game: 'poe1' | 'poe2'): string {
+  return game === 'poe2' ? 'https://poe2db.tw/us' : 'https://poedb.tw/us';
+}
+
+export async function fetchBaseModData(base: string, game: 'poe1' | 'poe2' = 'poe1'): Promise<CraftingBaseData> {
   const slug = formatBaseSlug(base);
-  const url = `https://poedb.tw/us/${encodeURIComponent(slug)}`;
+  const url = `${poedbBaseUrl(game)}/${encodeURIComponent(slug)}`;
 
   let response: Response;
   try {

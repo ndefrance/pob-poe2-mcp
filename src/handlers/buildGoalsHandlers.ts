@@ -145,7 +145,7 @@ export async function handleGetBuildIssues(context: BuildGoalsHandlerContext) {
           issues.push({
             severity: emptyFlasks.length >= 3 ? 'error' : 'warning',
             category: 'items',
-            message: `${emptyFlasks.length}/5 flask slot(s) empty. Flasks are a major source of defense and offense.`,
+            message: `${emptyFlasks.length}/${flaskSlots.length} flask slot(s) empty. Flasks are a major source of recovery.`,
           });
         }
       }

@@ -17,6 +17,9 @@
 
 export const POE2_PATCH = '1.0.0';
 
+/** The official patch notes every NOTES reference in this file points to. */
+export const POE2_PATCH_NOTES_URL = 'https://pathofexile2.com/community/post/683';
+
 export interface Poe2Class {
   ascendancies: string[];
   /** Weapon classes the notes introduce with the class. Set for the 1.0 classes only. */
@@ -178,10 +181,16 @@ export function currentGemName(name: string): string {
   return FORWARD.get(name.trim().toLowerCase()) ?? name;
 }
 
-/** Player mechanics changed in 1.0 that this server's advice text depends on (NOTES, "Player Changes"). */
+/**
+ * Game-rule numbers changed by 1.0 (NOTES, "Player Changes"). Each entry quotes or
+ * closely paraphrases the notes line it comes from. These are rules of the game, not
+ * build stats: the engine computes the stats, this table is for advice text and checks.
+ */
 export const MECHANICS_1_0 = {
   /** "You can now have up to a maximum of 6 Charm Slots (previously 3)." */
   maxCharmSlots: 6,
+  /** "Implicit Modifiers on Belts now grant +1-2 Charm Slots (previously +1-3)." */
+  beltImplicitCharmSlots: [1, 2],
   /** "Exposure now applies -30% to Elemental Resistances if not otherwise specified (previously -20%)." */
   exposureResistance: -30,
   /** "Poison now has a base duration of 4 seconds (previously 2)." */
@@ -190,12 +199,83 @@ export const MECHANICS_1_0 = {
   igniteBaseDurationSeconds: 5,
   /** Bleeding base magnitude: 30% of the Hit's pre-mitigation Physical damage per second (previously 15%). */
   bleedBaseMagnitudePercent: 30,
-  /** Critical Weakness: +1% Total Critical Hit Chance per stack, 8 seconds, 10 stacks. */
+  /** "Bleeding now has a base duration of 8 seconds on Monsters (previously 5 seconds). Players and Minions are not affected by this change." */
+  bleedBaseDurationOnMonstersSeconds: 8,
+  /** "The Arcane Surge Buff now lasts for 8 seconds (previously 4)." */
+  arcaneSurgeDurationSeconds: 8,
+  /** Critical Weakness: +1% to Total (not Base) Critical Hit Chance per stack, 8 seconds, 10 stacks (previously 4 seconds, 20 stacks). */
   criticalWeaknessMaxStacks: 10,
+  criticalWeaknessDurationSeconds: 8,
+  /** "Armour Break and Fully Broken Armour on Enemies now has a base Duration of 15 seconds (previously 12)." */
+  armourBreakDurationSeconds: 15,
+  /** "Fully Broken Armour now grants 25% increased Physical Damage taken (previously 20%)." Sundered Armour: an additional 25%. */
+  fullyBrokenArmourPhysTakenPercent: 25,
+  sunderedArmourExtraPhysTakenPercent: 25,
   /** "Impale ... now has a default limit of 20 stacks (previously 60)." */
   impaleMaxStacks: 20,
+  /** "The Withered debuff now inflicts 5% increased Damage over time Taken, and can be inflicted up to 10 times (Previously inflicted 5% increased Chaos Damage Taken)." */
+  witheredDotTakenPercentPerStack: 5,
+  witheredMaxStacks: 10,
+  /** "Jagged Ground now has a base 4 second duration" and "slows the movement speed of enemies in its area by 40% by default." */
+  jaggedGroundDurationSeconds: 4,
+  jaggedGroundSlowPercent: 40,
+  /** "Combo falloff now always occurs after 6 seconds, rather than being set individually by Skill and Support gems." */
+  comboFalloffSeconds: 6,
+  /**
+   * Opening Blows: a Hit on an enemy above this share of life (before the Hit's damage).
+   * "For Normal Enemies this threshold is at 65% or higher, Magic enemies at 80%, Rare at 90% and Unique at 95%."
+   */
+  openingBlowLifeThresholdPercent: { Normal: 65, Magic: 80, Rare: 90, Unique: 95 },
+  /**
+   * Times Freeze or Pin can be Consumed before the immobilisation is removed:
+   * "Normal and Magic Enemies ... a single time, Rare enemies ... twice, and Unique monsters three times."
+   */
+  freezePinConsumeCount: { Normal: 1, Magic: 1, Rare: 2, Unique: 3 },
+  /** "By default, a player or monster can only have Corrupted Blood inflicted on them up to half their maximum Life." */
+  corruptedBloodCapPercentOfMaxLife: 50,
+  /** "Companions now have a separate Revival Timer, reviving after 15 seconds. Non-Companion Minions will continue to revive after 7.5 seconds." */
+  companionReviveSeconds: 15,
+  minionReviveSeconds: 7.5,
+  /** "In the rare cases where a player's Power is relevant, they now have 1 Power (previously 5)." */
+  playerPower: 1,
   /** "The Volatility buff is no longer obtainable." */
   volatilityRemoved: true,
+} as const;
+
+/**
+ * Crafting and item rules changed by 1.0 (NOTES, "Item Changes", the league section
+ * and "Skill Changes"). Values that the notes call "not finalised" are not in here.
+ */
+export const CRAFTING_1_0 = {
+  /** "The hard cap on item quality is now 50% (previously 40%)." Applies to quality on the item itself only. */
+  itemQualityHardCapPercent: 50,
+  /** "Fracturing Orbs can now only be used on a Rare item with at least 4 Fracturable Modifiers (previously 4 Modifiers)." */
+  fracturingOrbMinFracturableMods: 4,
+  /** "Desecrated Modifiers now state that they cannot be Fractured." */
+  desecratedModsCanBeFractured: false,
+  /** "Essence of the Breach now applies +20% to Maximum Quality as a Fractured Modifier." */
+  essenceOfTheBreachMaxQualityPercent: 20,
+  /** "The Reforging Bench has been renamed to the Forgemaster's Bench." */
+  reforgingBenchName: "Forgemaster's Bench",
+  /** "Staff modifiers can now grant up to +4 levels to all Spell Gems (previously +6)", Wand +3 (was +4), Focus +1 (was up to +2); all are prefixes now, not suffixes. */
+  maxAllSpellGemLevels: { Staff: 4, Wand: 3, Focus: 1 },
+  /** Levels to specific Spell Gem tags: Staff up to +5 (was +7), Wand up to +4 (was +5); prefixes now. */
+  maxTaggedSpellGemLevels: { Staff: 5, Wand: 4 },
+  /** Martial Weapon crit modifier is "Increased Local Critical Hit Chance, with values of 57-66% at Tier 1" (was +% to Critical Hit Chance). */
+  martialWeaponLocalCritT1Percent: [57, 66],
+  /** "Maximum Life Modifiers on Armour now have values of +225-250 at Tier 1 for Body Armour (previously +200-214)." */
+  bodyArmourLifeT1: [225, 250],
+  /** "Critical Hit Chance Modifiers can now roll on Gloves." / "Critical Damage Bonus Modifiers can no longer roll on Gloves." */
+  glovesCanRollCritChance: true,
+  glovesCanRollCritDamage: false,
+  /** "Critical Hit Chance Modifiers can no longer roll on Jewels." */
+  jewelsCanRollCritChance: false,
+  /** "The effect Radius of all Jewels that modify Passives in a radius has been lowered by 30%." Existing items included. */
+  radiusJewelRadiusReductionPercent: 30,
+  /** "Two-handed Martial Weapons now deal roughly 1.3 times the damage of a One-handed Martial Weapon (previously roughly 1.4 times)." */
+  twoHandDamageRatio: 1.3,
+  /** "Shields have been split into three different item classes"; Bucklers stay. "Targes now grant Parry instead of Raise Shield." */
+  shieldItemClasses: ['Tower Shield', 'Crest Shield', 'Targe', 'Buckler'],
 } as const;
 
 /** Campaign shape in 1.0 (NOTES): six acts, Interludes removed. */

@@ -1,4 +1,5 @@
 import type { PoBBuild, BuildValidation, ValidationIssue, FlaskAnalysis } from "../types.js";
+import { MECHANICS_1_0, POE2_PATCH } from "../data/poe2Patch.js";
 
 export class ValidationService {
   /**
@@ -559,6 +560,7 @@ export class ValidationService {
             suggestions: [
               'Add Elemental Penetration Support to main skill (1.0 replacement for Fire/Cold/Lightning Penetration)',
               'Combustion Support reduces enemy fire resistance on ignite',
+              `Exposure applies ${MECHANICS_1_0.exposureResistance}% to Elemental Resistances by default in ${POE2_PATCH} (was -20%)`,
               'Exceptional versions provide even more penetration',
             ],
             location: 'Skills',

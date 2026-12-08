@@ -31,7 +31,7 @@ About 1,600 added and 600 removed lines across 26 files, plus two new files.
 
 ## Tests
 
-`npm test`: 217 of 227 pass. The same 10 tests fail on the original repository at the commit this fork is based on.
+`npm test`: 236 of 246 pass. The same 10 tests fail on the original repository at the commit this fork is based on.
 
 ## PoE2 1.0
 
@@ -42,6 +42,8 @@ Done:
 - **Classes.** Duelist (Knight, Master at Arms) and Shadow (Assassin, Infiltrator) are known to `plan_leveling`, the item analyzer and the tool descriptions. Class names now come from the engine instead of a PoE1 class-id table.
 - **Gem names.** About thirty gems are renamed in 1.0 (Ambush → Find Weakness, Brutality III → Pure Brutality, Galvanic Shards → Shockburst Shards, …) and Fire/Cold/Lightning Penetration become Elemental Penetration. Recommendations use the 1.0 names. `add_gem` and `setup_skill_with_gems` retry a rejected name under the name the same gem has on the other side of 1.0, so they work on 0.5 and 1.0 engine data alike.
 - **Mechanics in advice text.** Six-act campaign with no Cruel difficulty or Interludes, up to 6 charm slots, Brutality I/II now 50% less Elemental Damage, local crit on weapons.
+- **Rules reference.** New tool `poe2_patch_reference`: the 1.0 rule changes by topic (ailments, debuffs, combat, flasks and charms, crafting, item modifiers, weapons, jewels, runes, passive tree, endgame), each entry quoted or condensed from the notes. It needs no engine. The numbers are also typed constants (`MECHANICS_1_0`, `CRAFTING_1_0`) and the text is in `src/data/poe2PatchFacts.ts`.
+- **Crafting.** `suggest_crafting` was a PoE1 tool (chaos spam, fossils, bench crafts, poedb.tw) and was hidden in PoE2 mode. It now has a PoE2 method list, reads modifier pools from poe2db.tw, quotes Divine in Exalted Orbs, and appends what 1.0 changed for crafting and for the slot being crafted (fracturing rules, Fluxes, Alloys, 50% quality cap, local weapon crit, crit on gloves, caster weapon gem levels as prefixes, the league's reforging material). It gives no odds: modifier weights are server-side.
 - **Engine patches** rebased onto PoB-PoE2 v0.24.0 (see `patches/` above).
 
 Not possible until the 1.0 passive tree and PoB's 1.0 data export exist (the notes say the tree data comes "shortly before release", and PoB-PoE2 v0.24.0 still ships the 0.5 tree):
@@ -49,6 +51,7 @@ Not possible until the 1.0 passive tree and PoB's 1.0 data export exist (the not
 - Building or importing a Duelist or Shadow in the engine, and any 1.0 number.
 - Level requirements and roles for the 52 new class skills. `plan_leveling` lists them by name and says so.
 - Level targets, bosses and areas for Acts 4-6. `plan_leveling` marks those rows as estimates.
+- Three things the notes leave open, marked "not final" in the reference: the name and rules of the league's reforging material, the values of the new "more" damage prefixes on staves, wands and foci, and their new suffixes.
 
 To check when PoB ships 1.0 data:
 

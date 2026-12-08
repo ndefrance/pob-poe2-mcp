@@ -329,8 +329,7 @@ class PoBMCPServer {
           // PoE1 campaign / endgame structure
           // plan_leveling re-enabled in POE2_MODE — rewritten for PoE2's 3-act + Cruel structure with real boss roster
           // check_boss_readiness re-enabled in POE2_MODE — boss roster rewritten for PoE2 pinnacles
-          // PoE1 crafting bench
-          'suggest_crafting',
+          // suggest_crafting re-enabled in POE2_MODE — PoE2 method list + poe2db data + 1.0 changes
         ]);
         return { tools: tools.filter(t => !poe1OnlyTools.has(t.name)) };
       }

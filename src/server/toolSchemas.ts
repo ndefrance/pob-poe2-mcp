@@ -6,6 +6,7 @@
  */
 
 import { describePoe2Classes, LAUNCH_LEAGUE_1_0, POE2_CLASS_NAMES, POE2_PATCH } from "../data/poe2Patch.js";
+import { PATCH_TOPICS } from "../data/poe2PatchFacts.js";
 
 const IS_POE2 = (process.env.POE2_MODE ?? 'true').toLowerCase() !== 'false';
 
@@ -33,6 +34,26 @@ export interface ToolSchema {
     required?: string[];
   };
 }
+
+/** PoE2 only: the verified rule changes of the current patch, by topic. Needs no engine. */
+const PATCH_REFERENCE_SCHEMA: ToolSchema = {
+  name: "poe2_patch_reference",
+  description: `Look up what Path of Exile 2 ${POE2_PATCH} changed in the game rules: ailments and debuffs (Poison, Bleeding, Ignite, Corrupted Blood, Decay, Exposure, Withered, Critical Weakness, Armour Break, Impale), combat rules (Opening Blows, Freeze/Pin consumption, Combo, dual wielding), flasks and Charm slots, crafting (Fracturing Orbs, Fluxes, Alloys, Essences, Omens, item quality cap, the league reforging material), item modifier pools, weapon and shield classes, jewels, runes, passive tree and Atlas. Every entry is quoted or condensed from the official patch notes. Call it before giving mechanics or crafting advice that could rest on Early Access (0.x) rules, and when a calculated stat looks inconsistent with ${POE2_PATCH}. With no arguments it lists the topics.`,
+  inputSchema: {
+    type: "object",
+    properties: {
+      topic: {
+        type: "string",
+        description: "Topic to list in full.",
+        enum: Object.keys(PATCH_TOPICS),
+      },
+      search: {
+        type: "string",
+        description: "Free text; every word must appear in an entry (e.g. 'fractur', 'charm slot', 'crit gloves'). Can be combined with topic.",
+      },
+    },
+  },
+};
 
 /**
  * Get all tool schemas for registration with the MCP server
@@ -227,6 +248,7 @@ export function getToolSchemas(): ToolSchema[] {
         required: ["build_name", "notes"],
       },
     },
+    ...(IS_POE2 ? [PATCH_REFERENCE_SCHEMA] : []),
   ];
 }
 
@@ -1767,7 +1789,9 @@ export function getBuildGoalsToolSchemas(): any[] {
     },
     {
       name: "suggest_crafting",
-      description: "Recommend the best crafting method for an item. Provide a gear slot and optionally a base type and desired mods. If a build is loaded, auto-detects the equipped base and build gaps.",
+      description: IS_POE2
+        ? `Plan a PoE2 craft for one gear slot. Returns the PoE2 crafting methods (currency ladder, Chaos/Annulment, Essences, Omens, Desecration, Fracturing, Alloys and Fluxes, Recombinator), what ${POE2_PATCH} changed for crafting and for this slot's modifier pool, live Divine/Exalted rates from poe.ninja, and the base's modifier data from poe2db. If a build is loaded, auto-detects the equipped base and reads build stats. It does not compute odds: modifier weights are server-side.`
+        : "Recommend the best crafting method for an item. Provide a gear slot and optionally a base type and desired mods. If a build is loaded, auto-detects the equipped base and build gaps.",
       inputSchema: {
         type: "object",
         properties: {
@@ -1778,7 +1802,9 @@ export function getBuildGoalsToolSchemas(): any[] {
           },
           base: {
             type: "string",
-            description: "Base item type (e.g. 'Hubris Circlet'). Auto-detected from equipped item if a build is loaded.",
+            description: IS_POE2
+              ? "Base item type exactly as named in game. Auto-detected from the equipped item if a build is loaded."
+              : "Base item type (e.g. 'Hubris Circlet'). Auto-detected from equipped item if a build is loaded.",
           },
           desired_mods: {
             type: "array",
@@ -1788,15 +1814,21 @@ export function getBuildGoalsToolSchemas(): any[] {
           budget: {
             type: "string",
             enum: ["low", "medium", "high"],
-            description: "Crafting budget: low (<50c), medium (50-500c), high (500c+)",
+            description: IS_POE2
+              ? "Crafting budget, relative: low (league start currency), medium, high (Divine Orbs and expensive Omens)"
+              : "Crafting budget: low (<50c), medium (50-500c), high (500c+)",
           },
           ilvl: {
             type: "number",
-            description: "Item level — determines which mod tiers are reachable. 84+ for top tiers on most bases.",
+            description: IS_POE2
+              ? "Item level: determines which modifier tiers can roll."
+              : "Item level — determines which mod tiers are reachable. 84+ for top tiers on most bases.",
           },
           league: {
             type: "string",
-            description: "League name for currency prices (default: Standard)",
+            description: IS_POE2
+              ? `League name for currency prices (default: Standard; the ${POE2_PATCH} league is '${LAUNCH_LEAGUE_1_0}')`
+              : "League name for currency prices (default: Standard)",
           },
         },
         required: ["slot"],

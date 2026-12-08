@@ -35,6 +35,7 @@ import { handlePlanLeveling, handleGetGemBreakpoints } from "../handlers/levelin
 import { handleCheckBossReadiness } from "../handlers/bossReadinessHandlers.js";
 import { handleSuggestWatchersEye } from "../handlers/jewelAdvisorHandlers.js";
 import { handleSuggestCrafting } from "../handlers/craftingAdvisorHandler.js";
+import { handlePatchReference } from "../handlers/patchReferenceHandlers.js";
 import { handleFindItemUpgrades as handleFindItemUpgradesNew } from "../handlers/itemShoppingHandler.js";
 
 export interface ToolRouterDependencies {
@@ -765,6 +766,9 @@ export async function routeToolCall(
         deps.contextBuilder.buildSkillGemContext(),
         args || {}
       );
+
+    case "poe2_patch_reference":
+      return await handlePatchReference((args || {}) as { topic?: string; search?: string });
 
     case "suggest_crafting": {
       const craftingContext = {
