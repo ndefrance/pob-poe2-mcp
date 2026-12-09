@@ -1,3 +1,5 @@
+import { fetchPoe2ModPool, formatPoe2ModPool } from './poe2ModPoolService.js';
+
 export function formatBaseSlug(base: string): string {
   return base.replace(/ /g, '_');
 }
@@ -24,9 +26,31 @@ export interface CraftingBaseData {
   modText: string;
 }
 
-export async function fetchBaseModData(base: string): Promise<CraftingBaseData> {
+/** poedb.tw is the PoE1 database; PoE2 bases and modifier pools are on poe2db.tw. */
+export function poedbBaseUrl(game: 'poe1' | 'poe2'): string {
+  return game === 'poe2' ? 'https://poe2db.tw/us' : 'https://poedb.tw/us';
+}
+
+export interface BaseModDataOptions {
+  /** PoE2 only: exclude tiers that cannot roll at this item level. */
+  ilvl?: number;
+  /** PoE2 only: mark families matching these descriptions. */
+  desiredMods?: string[];
+}
+
+export async function fetchBaseModData(
+  base: string,
+  game: 'poe1' | 'poe2' = 'poe1',
+  opts: BaseModDataOptions = {}
+): Promise<CraftingBaseData> {
+  if (game === 'poe2') {
+    // PoE2: the pool is on the item class page, as structured data. See poe2ModPoolService.
+    const pool = await fetchPoe2ModPool(base);
+    return { base, poedbUrl: pool.url, modText: formatPoe2ModPool(pool, opts) };
+  }
+
   const slug = formatBaseSlug(base);
-  const url = `https://poedb.tw/us/${encodeURIComponent(slug)}`;
+  const url = `${poedbBaseUrl(game)}/${encodeURIComponent(slug)}`;
 
   let response: Response;
   try {

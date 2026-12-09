@@ -18,19 +18,47 @@ About 1,600 added and 600 removed lines across 26 files, plus two new files.
   - `find_resistance_gear`: search trade for gear that fixes a resist gap
 - **Trade for PoE2.** Query builder and client updated for the PoE2 trade API, with rate limiting.
 - **`patches/`**: fixes to the PoB-PoE2 engine itself, as `git format-patch` output:
-  - `calc-fixes.diff`: 8 calculation fixes (Ghost Dance, Ancestral Bond, Against the Darkness, Time-Lost jewels, Grinning Immolation, Scarred Faith, Corrupted Lifeforce, stat-set export)
-  - `engine-api.diff` and `item.diff`: the headless stdio API this server needs
+  - `calc-fixes.diff`: 7 calculation fixes (stat-set export, Ancestral Bond, Against the Darkness, Time-Lost jewels, Grinning Immolation, Scarred Faith, Corrupted Lifeforce), rebased onto PoB-PoE2 v0.24.0 (`21ac9e2`). It applies there with `git am`.
+  - `ghost-dance.diff`: the Ghost Dance fix. It does not apply to upstream on its own: it builds on local engine changes (a "lost a Ghost Shroud Recently" option, a Barrage option) that are not in this repo yet.
+  - `engine-api.diff`: the headless stdio entry point this server needs. `item.diff` is the `Item.lua` hunk of that patch on its own; apply one or the other, not both.
 - **`skills/`**: eight agent skills (Claude Code `SKILL.md` format) that drive the server for real tasks: gear upgrades, theorycrafting, passive tree optimisation, crafting, economy, atlas, calculator fixes and patch-day checks. They reference helper scripts from my private lab that are not part of this repo yet, so read them as worked examples.
 
 ## Setup
 
-1. Clone [PathOfBuilding-PoE2](https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2) and apply the files in `patches/` with `git am` or `git apply`.
+1. Clone [PathOfBuilding-PoE2](https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2), then `git am patches/calc-fixes.diff` and `git apply patches/engine-api.diff`. The entry point in `engine-api.diff` loads `src/API/Server.lua`, the Lua side of the bridge, which is not part of this repo yet.
 2. `npm ci && npm run build`
 3. Point your MCP client at `build/index.js` (see `claude_desktop_config.example.json`) and set `POB_LUA_ENABLED=true`, `POB_FORK_PATH` to the PoB `src` folder and `POB_CMD` to the LuaJIT executable in the PoB `runtime` folder.
 
 ## Tests
 
-`npm test`: 191 of 201 pass. The same 10 tests fail on the original repository at the commit this fork is based on.
+`npm test`: 254 of 264 pass. The same 10 tests fail on the original repository at the commit this fork is based on.
+
+## PoE2 1.0
+
+Prepared from the official patch notes, [Content Update 1.0.0 — Path of Exile 2: Full Release](https://pathofexile2.com/community/post/683), read on 2026-12-08. Patch-dependent constants live in one file, `src/data/poe2Patch.ts`, with the notes line each one comes from.
+
+Done:
+
+- **Classes.** Duelist (Knight, Master at Arms) and Shadow (Assassin, Infiltrator) are known to `plan_leveling`, the item analyzer and the tool descriptions. Class names now come from the engine instead of a PoE1 class-id table.
+- **Gem names.** About thirty gems are renamed in 1.0 (Ambush → Find Weakness, Brutality III → Pure Brutality, Galvanic Shards → Shockburst Shards, …) and Fire/Cold/Lightning Penetration become Elemental Penetration. Recommendations use the 1.0 names. `add_gem` and `setup_skill_with_gems` retry a rejected name under the name the same gem has on the other side of 1.0, so they work on 0.5 and 1.0 engine data alike.
+- **Mechanics in advice text.** Six-act campaign with no Cruel difficulty or Interludes, up to 6 charm slots, Brutality I/II now 50% less Elemental Damage, local crit on weapons.
+- **Rules reference.** New tool `poe2_patch_reference`: the 1.0 rule changes by topic (ailments, debuffs, combat, flasks and charms, crafting, item modifiers, weapons, jewels, runes, passive tree, endgame), each entry quoted or condensed from the notes. It needs no engine. The numbers are also typed constants (`MECHANICS_1_0`, `CRAFTING_1_0`) and the text is in `src/data/poe2PatchFacts.ts`.
+- **Crafting.** `suggest_crafting` was a PoE1 tool (chaos spam, fossils, bench crafts, poedb.tw) and was hidden in PoE2 mode. It now has a PoE2 method list, quotes Divine in Exalted Orbs, and appends what 1.0 changed for crafting and for the slot being crafted (fracturing rules, Fluxes, Alloys, 50% quality cap, local weapon crit, crit on gloves, caster weapon gem levels as prefixes, the league's reforging material). It reads the real modifier pool from poe2db.tw (`src/services/poe2ModPoolService.ts`): base name → item class page (`Gloves_int`, `Belts`, `Bows`, …) → every prefix and suffix family with its tiers, the best tier that can roll at the given item level, and each family's share of the pool, plus the Desecrated and Essence modifiers for that class. Shares use the weights poe2db lists; the game does not publish weights, so they are rough, and the pool is the live game version (Early Access until 1.0 is out).
+- **Engine patches** rebased onto PoB-PoE2 v0.24.0 (see `patches/` above).
+
+Not possible until the 1.0 passive tree and PoB's 1.0 data export exist (the notes say the tree data comes "shortly before release", and PoB-PoE2 v0.24.0 still ships the 0.5 tree):
+
+- Building or importing a Duelist or Shadow in the engine, and any 1.0 number.
+- Level requirements and roles for the 52 new class skills. `plan_leveling` lists them by name and says so.
+- Level targets, bosses and areas for Acts 4-6. `plan_leveling` marks those rows as estimates.
+- Three things the notes leave open, marked "not final" in the reference: the name and rules of the league's reforging material, the values of the new "more" damage prefixes on staves, wands and foci, and their new suffixes.
+
+To check when PoB ships 1.0 data:
+
+- Re-run the rebase of `patches/`: the generated `ModCache.lua` hunks will conflict. Regenerate with `REGENERATE_MOD_CACHE=1` instead of resolving them by hand.
+- Calc fixes the notes affect: **Grinning Immolation** is removed from the game (drop that fix); **Corrupted Lifeforce** has a reworked Blood Boil; **Against the Darkness** grants +6-8 Spirit (was +8-12); every radius jewel, **Time-Lost** included, has 30% less radius.
+- Two renames the notes state inconsistently (Galvanic Shards / Shockburst Shards, Rapid Attacks III) are marked UNVERIFIED in `src/data/poe2Patch.ts`.
+- PoB-PoE2 now uses Lua syntax (`continue`, `+=`, `?`) that stock LuaJIT rejects, so `POB_CMD` must run PoB's own `lua51.dll`.
 
 ---
 

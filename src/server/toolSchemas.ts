@@ -5,6 +5,26 @@
  * These schemas describe the available tools, their parameters, and documentation.
  */
 
+import { describePoe2Classes, LAUNCH_LEAGUE_1_0, POE2_CLASS_NAMES, POE2_PATCH } from "../data/poe2Patch.js";
+import { PATCH_TOPICS } from "../data/poe2PatchFacts.js";
+
+const IS_POE2 = (process.env.POE2_MODE ?? 'true').toLowerCase() !== 'false';
+
+const POE1_CLASS_LIST = "Scion: Ascendant | Marauder: Juggernaut, Berserker, Chieftain | Ranger: Raider, Deadeye, Pathfinder | Witch: Occultist, Elementalist, Necromancer | Duelist: Slayer, Gladiator, Champion | Templar: Inquisitor, Hierophant, Guardian | Shadow: Assassin, Trickster, Saboteur";
+
+/** Class and ascendancy list for the game this server is running against. */
+const CLASS_LIST = IS_POE2
+  ? `Classes and ascendancies (PoE2 ${POE2_PATCH}): ${describePoe2Classes()}`
+  : `Classes and ascendancies (PoE1): ${POE1_CLASS_LIST}`;
+
+const CLASS_ID_HELP = IS_POE2
+  ? "Class ID as reported by lua_get_tree for the loaded tree version (PoE2 does not use PoE1's 0-6 numbering, and ids for classes added in a patch come with that patch's tree data). If omitted, preserves current class."
+  : "Class ID (0=Scion, 1=Marauder, 2=Ranger, 3=Witch, 4=Duelist, 5=Templar, 6=Shadow). If omitted, preserves current class.";
+
+const ASCEND_ID_HELP = IS_POE2
+  ? `Ascendancy class ID as reported by lua_get_tree (0=None). ${CLASS_LIST}`
+  : "Ascendancy class ID (0=None, 1-3 class-specific). Scion: 1=Ascendant | Marauder: 1=Juggernaut, 2=Berserker, 3=Chieftain | Ranger: 1=Raider, 2=Deadeye, 3=Pathfinder | Witch: 1=Occultist, 2=Elementalist, 3=Necromancer | Duelist: 1=Slayer, 2=Gladiator, 3=Champion | Templar: 1=Inquisitor, 2=Hierophant, 3=Guardian | Shadow: 1=Assassin, 2=Trickster, 3=Saboteur";
+
 export interface ToolSchema {
   name: string;
   description: string;
@@ -14,6 +34,26 @@ export interface ToolSchema {
     required?: string[];
   };
 }
+
+/** PoE2 only: the verified rule changes of the current patch, by topic. Needs no engine. */
+const PATCH_REFERENCE_SCHEMA: ToolSchema = {
+  name: "poe2_patch_reference",
+  description: `Look up what Path of Exile 2 ${POE2_PATCH} changed in the game rules: ailments and debuffs (Poison, Bleeding, Ignite, Corrupted Blood, Decay, Exposure, Withered, Critical Weakness, Armour Break, Impale), combat rules (Opening Blows, Freeze/Pin consumption, Combo, dual wielding), flasks and Charm slots, crafting (Fracturing Orbs, Fluxes, Alloys, Essences, Omens, item quality cap, the league reforging material), item modifier pools, weapon and shield classes, jewels, runes, passive tree and Atlas. Every entry is quoted or condensed from the official patch notes. Call it before giving mechanics or crafting advice that could rest on Early Access (0.x) rules, and when a calculated stat looks inconsistent with ${POE2_PATCH}. With no arguments it lists the topics.`,
+  inputSchema: {
+    type: "object",
+    properties: {
+      topic: {
+        type: "string",
+        description: "Topic to list in full.",
+        enum: Object.keys(PATCH_TOPICS),
+      },
+      search: {
+        type: "string",
+        description: "Free text; every word must appear in an entry (e.g. 'fractur', 'charm slot', 'crit gloves'). Can be combined with topic.",
+      },
+    },
+  },
+};
 
 /**
  * Get all tool schemas for registration with the MCP server
@@ -208,6 +248,7 @@ export function getToolSchemas(): ToolSchema[] {
         required: ["build_name", "notes"],
       },
     },
+    ...(IS_POE2 ? [PATCH_REFERENCE_SCHEMA] : []),
   ];
 }
 
@@ -234,11 +275,11 @@ export function getLuaToolSchemas(): any[] {
     },
     {
       name: "lua_new_build",
-      description: "Create a new blank build with specified class and ascendancy. Auto-starts the Lua bridge if needed (no need to call lua_start first). Classes and ascendancies (PoE1): Scion: Ascendant | Marauder: Juggernaut, Berserker, Chieftain | Ranger: Raider, Deadeye, Pathfinder | Witch: Occultist, Elementalist, Necromancer | Duelist: Slayer, Gladiator, Champion | Templar: Inquisitor, Hierophant, Guardian | Shadow: Assassin, Trickster, Saboteur",
+      description: "Create a new blank build with specified class and ascendancy. Auto-starts the Lua bridge if needed (no need to call lua_start first). " + CLASS_LIST,
       inputSchema: {
         type: "object",
         properties: {
-          class_name: { type: "string", description: "Class name (e.g., 'Witch', 'Marauder')" },
+          class_name: { type: "string", description: IS_POE2 ? `Class name: ${POE2_CLASS_NAMES.join(', ')}. Duelist and Shadow need engine tree data from PoE2 ${POE2_PATCH} or later.` : "Class name (e.g., 'Witch', 'Marauder')" },
           ascendancy: { type: "string", description: "Ascendancy class name (optional)" },
         },
         required: ["class_name"],
@@ -436,11 +477,11 @@ export function getLuaToolSchemas(): any[] {
           },
           classId: {
             type: "number",
-            description: "Class ID (0=Scion, 1=Marauder, 2=Ranger, 3=Witch, 4=Duelist, 5=Templar, 6=Shadow). If omitted, preserves current class.",
+            description: CLASS_ID_HELP,
           },
           ascendClassId: {
             type: "number",
-            description: "Ascendancy class ID (0=None, 1-3 class-specific). Scion: 1=Ascendant | Marauder: 1=Juggernaut, 2=Berserker, 3=Chieftain | Ranger: 1=Raider, 2=Deadeye, 3=Pathfinder | Witch: 1=Occultist, 2=Elementalist, 3=Necromancer | Duelist: 1=Slayer, 2=Gladiator, 3=Champion | Templar: 1=Inquisitor, 2=Hierophant, 3=Guardian | Shadow: 1=Assassin, 2=Trickster, 3=Saboteur",
+            description: ASCEND_ID_HELP,
           },
         },
         required: ["nodes"],
@@ -467,7 +508,7 @@ export function getLuaToolSchemas(): any[] {
     },
     {
       name: "lua_get_build_info",
-      description: "Get metadata about the currently loaded build: name, character level, class, ascendancy, and tree version. Useful to confirm which build is active after lua_load_build or lua_new_build. Classes and ascendancies (PoE1): Scion: Ascendant | Marauder: Juggernaut, Berserker, Chieftain | Ranger: Raider, Deadeye, Pathfinder | Witch: Occultist, Elementalist, Necromancer | Duelist: Slayer, Gladiator, Champion | Templar: Inquisitor, Hierophant, Guardian | Shadow: Assassin, Trickster, Saboteur",
+      description: "Get metadata about the currently loaded build: name, character level, class, ascendancy, and tree version. Useful to confirm which build is active after lua_load_build or lua_new_build. " + CLASS_LIST,
       inputSchema: {
         type: "object",
         properties: {},
@@ -609,7 +650,7 @@ export function getLuaToolSchemas(): any[] {
     },
     {
       name: "add_gem",
-      description: "Add a gem to a socket group. Use the PoE2 0.5 gem base name (no 'Support' suffix). Tiered supports (e.g. 'Brutality', 'Chain', 'Pierce') auto-resolve to the highest tier (III → II → I fallback). Examples of verified-present 0.5 names: 'Heft', 'Brutality', 'Concentrated Area', 'Magnified Area', 'Chain', 'Fork', 'Pierce', 'Premeditation', 'Persistent Ground', 'Primal Strikes', 'Ice-Tipped Arrows', 'Whirling Slash', 'Twister'.",
+      description: "Add a gem to a socket group. Use the PoE2 gem base name (no 'Support' suffix). Tiered supports (e.g. 'Chain', 'Pierce') auto-resolve to the highest tier (III → II → I fallback). PoE2 1.0 renamed about thirty gems (e.g. Ambush → Find Weakness, Brutality III → Pure Brutality, Galvanic Shards → Shockburst Shards) and merged Fire/Cold/Lightning Penetration into Elemental Penetration; if the engine's gem data does not have the name you pass, the name the same gem has on the other side of 1.0 is tried automatically and the result says which name was used. Examples: 'Heft', 'Concentrated Area', 'Magnified Area', 'Chain', 'Fork', 'Pierce', 'Premeditation', 'Persistent Ground', 'Primal Strikes', 'Ice-Tipped Arrows', 'Whirling Slash', 'Twister'.",
       inputSchema: {
         type: "object",
         properties: {
@@ -619,7 +660,7 @@ export function getLuaToolSchemas(): any[] {
           },
           gem_name: {
             type: "string",
-            description: "PoE2 0.5 gem name (no 'Support' suffix). Verified-present examples: 'Heft', 'Brutality', 'Concentrated Area', 'Magnified Area', 'Premeditation', 'Persistent Ground', 'Primal Strikes', 'Ice-Tipped Arrows', 'Chain', 'Fork', 'Pierce', 'Whirling Slash', 'Twister'.",
+            description: "PoE2 gem name (no 'Support' suffix), either its 1.0 name or its pre-1.0 name. Examples: 'Heft', 'Concentrated Area', 'Magnified Area', 'Premeditation', 'Persistent Ground', 'Primal Strikes', 'Ice-Tipped Arrows', 'Chain', 'Fork', 'Pierce', 'Whirling Slash', 'Twister'.",
           },
           level: {
             type: "number",
@@ -817,14 +858,14 @@ export function getLuaToolSchemas(): any[] {
     },
     {
       name: "plan_leveling",
-      description: "Generate a PoE2 leveling progression guide structured around PoE2's 3-act + Cruel campaign. Includes per-act target levels, real PoE2 boss roster (Geonor / Jamanra / King in the Mists / etc.), Trial of Sekhema + Trial of Chaos ascendancy unlock points, gem-level breakpoints tied to Lesser/Greater/Perfect Uncut Skill Gem tiers, support gem tier progression (I/II/III), per-class starter skill chains, and PoE2 resistance penalty markers (Cruel -20%, end-of-Cruel -40%). Reads class + main skill from the currently-loaded build via Lua bridge when available.",
+      description: "Generate a PoE2 leveling progression guide structured around the six-act PoE2 1.0 campaign. Includes per-act target levels (Acts 4-6 are flagged as estimates until 1.0 data is available), act bosses for Acts 1-3, Trial of Sekhema + Trial of Chaos ascendancy unlock points, gem-level breakpoints tied to Lesser/Greater/Perfect Uncut Skill Gem tiers, support gem tier progression (I/II/III), per-class starter skill chains (the 1.0 classes Duelist and Shadow list their new skills without a ranking), and resistance re-check markers. Reads class + main skill from the currently-loaded build via Lua bridge when available.",
       inputSchema: {
         type: "object",
         properties: {
           build_name: { type: "string", description: "Build file to read class/skill from (optional if a build is loaded via lua_load_build)" },
-          class_name: { type: "string", description: "Override class. PoE2 classes: 'Ranger', 'Witch', 'Sorceress', 'Warrior', 'Mercenary', 'Monk', 'Druid', 'Huntress'" },
+          class_name: { type: "string", description: `Override class. PoE2 classes: ${POE2_CLASS_NAMES.map((c) => `'${c}'`).join(', ')}` },
           main_skill: { type: "string", description: "Override endgame target skill (e.g. 'Tornado Shot', 'Spark', 'Earthquake')" },
-          ascendancy: { type: "string", description: "Override ascendancy (e.g. 'Deadeye', 'Stormweaver', 'Titan')" },
+          ascendancy: { type: "string", description: "Override ascendancy (e.g. 'Deadeye', 'Stormweaver', 'Titan', 'Knight', 'Infiltrator')" },
         },
       },
     },
@@ -1503,7 +1544,7 @@ export function getTradeToolSchemas(): any[] {
           },
           league: {
             type: "string",
-            description: "League slug, e.g. 'runesofaldur'. Required if url is omitted.",
+            description: `League slug as it appears in the poe.ninja URL, e.g. 'runesofaldur'. The challenge league that launches with PoE2 ${POE2_PATCH} is "${LAUNCH_LEAGUE_1_0}"; copy its slug from a poe.ninja builds URL rather than guessing it. Required if url is omitted.`,
           },
           account: {
             type: "string",
@@ -1748,7 +1789,9 @@ export function getBuildGoalsToolSchemas(): any[] {
     },
     {
       name: "suggest_crafting",
-      description: "Recommend the best crafting method for an item. Provide a gear slot and optionally a base type and desired mods. If a build is loaded, auto-detects the equipped base and build gaps.",
+      description: IS_POE2
+        ? `Plan a PoE2 craft for one gear slot. Returns the PoE2 crafting methods (currency ladder, Chaos/Annulment, Essences, Omens, Desecration, Fracturing, Alloys and Fluxes, Recombinator), what ${POE2_PATCH} changed for crafting and for this slot's modifier pool, live Divine/Exalted rates from poe.ninja, and the base's modifier data from poe2db. If a build is loaded, auto-detects the equipped base and reads build stats. It does not compute odds: modifier weights are server-side.`
+        : "Recommend the best crafting method for an item. Provide a gear slot and optionally a base type and desired mods. If a build is loaded, auto-detects the equipped base and build gaps.",
       inputSchema: {
         type: "object",
         properties: {
@@ -1759,7 +1802,9 @@ export function getBuildGoalsToolSchemas(): any[] {
           },
           base: {
             type: "string",
-            description: "Base item type (e.g. 'Hubris Circlet'). Auto-detected from equipped item if a build is loaded.",
+            description: IS_POE2
+              ? "Base item type exactly as named in game. Auto-detected from the equipped item if a build is loaded."
+              : "Base item type (e.g. 'Hubris Circlet'). Auto-detected from equipped item if a build is loaded.",
           },
           desired_mods: {
             type: "array",
@@ -1769,15 +1814,21 @@ export function getBuildGoalsToolSchemas(): any[] {
           budget: {
             type: "string",
             enum: ["low", "medium", "high"],
-            description: "Crafting budget: low (<50c), medium (50-500c), high (500c+)",
+            description: IS_POE2
+              ? "Crafting budget, relative: low (league start currency), medium, high (Divine Orbs and expensive Omens)"
+              : "Crafting budget: low (<50c), medium (50-500c), high (500c+)",
           },
           ilvl: {
             type: "number",
-            description: "Item level — determines which mod tiers are reachable. 84+ for top tiers on most bases.",
+            description: IS_POE2
+              ? "Item level: determines which modifier tiers can roll."
+              : "Item level — determines which mod tiers are reachable. 84+ for top tiers on most bases.",
           },
           league: {
             type: "string",
-            description: "League name for currency prices (default: Standard)",
+            description: IS_POE2
+              ? `League name for currency prices (default: Standard; the ${POE2_PATCH} league is '${LAUNCH_LEAGUE_1_0}')`
+              : "League name for currency prices (default: Standard)",
           },
         },
         required: ["slot"],

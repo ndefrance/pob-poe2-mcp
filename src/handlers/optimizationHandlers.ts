@@ -177,6 +177,10 @@ export async function handleSuggestOptimalNodes(
       if (gemText.includes('crossbow') || gemText.includes('bolt')) buildKeywords.push('crossbow');
       if (gemText.includes('spear') || gemText.includes('javelin')) buildKeywords.push('spear');
       if (gemText.includes('staff') || gemText.includes('palm') || gemText.includes('quarterstaff')) buildKeywords.push('staff');
+      // 1.0 weapon classes (Duelist swords, Shadow daggers and traps)
+      if (gemText.includes('sword')) buildKeywords.push('sword');
+      if (gemText.includes('dagger')) buildKeywords.push('dagger');
+      if (gemText.includes('trap')) buildKeywords.push('trap');
     } catch {}
 
     // Map goal to search keywords, prioritising build archetype.

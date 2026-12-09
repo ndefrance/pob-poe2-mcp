@@ -57,12 +57,15 @@ export interface SkillOptimizationResult {
 // names were removed (Inspiration, Martial Tempo, Scattershot, Lightning/Fire/Cold Infusion)
 // or renamed (Persistence → Persistent Ground, Primal Armament → Primal Strikes).
 // Tiered supports (I/II/III) resolve via add_gem's tier-fallback to the highest tier.
+// 1.0.0 (see data/poe2Patch.ts): Ambush → Find Weakness, Brutality III → Pure Brutality,
+// Fire/Cold/Lightning Penetration → Elemental Penetration, Persistent Ground III removed.
+// add_gem retries a 1.0 name under its 0.5 name, so these also work on 0.5 engine data.
 const SUPPORT_RECOMMENDATIONS: Record<string, string[]> = {
   'physical-attack': [
     'Heft',                  // verified +10% on Plant man Group 2 (still in 0.5)
-    'Brutality',             // tiered — auto-resolves to III
+    'Brutality',             // 1.0: I/II gain damage as extra Physical and deal 50% less Elemental; III is now Pure Brutality
     'Close Combat',          // more dmg to nearby
-    'Ambush',                // more dmg on first hits
+    'Find Weakness',         // 1.0 rename of Ambush — inflicts Critical Weakness on full-life enemies
     'Bonebreaker',           // armour-break support
     'Primal Strikes',        // 0.5 — replaces former "Primal Armament"
   ],
@@ -70,9 +73,7 @@ const SUPPORT_RECOMMENDATIONS: Record<string, string[]> = {
     'Conduction',            // shock-enable support
     'Glaciation',             // chill / cold exposure
     'Ignition',              // ignite / fire exposure
-    'Cold Penetration',
-    'Fire Penetration',
-    'Lightning Penetration',
+    'Elemental Penetration', // 1.0 — replaces Fire/Cold/Lightning Penetration
     'Ice-Tipped Arrows',     // 0.5 — cold conversion for bow/spear projectiles (used in Twister builds)
   ],
   'spell': [
@@ -99,7 +100,7 @@ const SUPPORT_RECOMMENDATIONS: Record<string, string[]> = {
     'Chain',                 // tiered I/II/III
     'Pierce',                // tiered
     'Longshot',              // more dmg at range
-    'Ambush',                // bonus first-hit damage
+    'Find Weakness',         // 1.0 rename of Ambush — Critical Weakness on full-life enemies
     'Ice-Tipped Arrows',     // 0.5 cold-conversion projectile support
   ],
   'crit': [
@@ -323,7 +324,7 @@ function analyzeSkillGroup(
       severity: 'high',
       message: 'No "more" damage multiplier supports on main skill',
       suggestion:
-        'Add at least 1–2 "more" multipliers from PoE2 0.5 supports: Heft, Brutality, Concentrated Area, Magnified Area, Premeditation, Persistent Ground, Primal Strikes, etc.',
+        'Add at least 1–2 "more" multipliers from PoE2 supports: Heft, Concentrated Area, Magnified Area, Premeditation, Persistent Ground, Primal Strikes, etc.',
     });
   } else if (group.isMainSkill && analysis.linkCount >= 5 && moreMultiplierCount < 2) {
     analysis.issues.push({
@@ -343,7 +344,7 @@ function analyzeSkillGroup(
       severity: 'medium',
       message: 'No penetration support on elemental main skill',
       suggestion:
-        'Fire/Cold/Lightning Penetration Support is a large effective DPS gain against bosses with 40%+ resists. Combustion Support also reduces enemy fire resistance.',
+        'Elemental Penetration Support (1.0 replacement for Fire/Cold/Lightning Penetration) is a large effective DPS gain against bosses with 40%+ resists. Combustion Support also reduces enemy fire resistance.',
     });
   }
 
@@ -414,7 +415,7 @@ function analyzeSkillGroup(
 
   if (skillTypes.includes('dot')) {
     if (!supportNames.some((s) => s.includes('efficacy') || s.includes('swift affliction'))) {
-      analysis.suggestions.push('Consider Persistent Ground (longer ground-DoT duration) or Magnified Area for PoE2 0.5 DoT builds');
+      analysis.suggestions.push('Consider Persistent Ground (longer ground-DoT duration) or Magnified Area for PoE2 DoT builds');
     }
   }
 
@@ -486,7 +487,7 @@ export function analyzeSkillSetup(
     if (mainSkill.moreMultiplierCount < 2) {
       generalSuggestions.push(
         `Main skill has only ${mainSkill.moreMultiplierCount} "more" multiplier support(s). ` +
-        `PoE2 0.5 "more" multiplier supports (Heft, Brutality, Concentrated Area, Magnified Area, etc.) are multiplicative — ` +
+        `PoE2 "more" multiplier supports (Heft, Concentrated Area, Magnified Area, etc.) are multiplicative — ` +
         `a second "more" multiplier at ×1.4 added to an existing ×1.4 gives ×1.96 total, which is far stronger than any "increased" node.`
       );
     }
